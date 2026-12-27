@@ -1,0 +1,67 @@
+﻿@page "/games/new"
+@using GameLog.Data
+@using GameLog.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Navigation
+
+@* Form page: registers a new finished game. *@
+
+<PageTitle>Agregar juego</PageTitle>
+
+<main class="container">
+    <h1>Agregar juego</h1>
+
+    <EditForm Model="NewGame" FormName="create-game" OnValidSubmit="SaveGameAsync" class="game-form">
+        <DataAnnotationsValidator />
+
+        <div class="form-field">
+            <label for="name">Nombre</label>
+            <InputText id="name" @bind-Value="NewGame!.Name" />
+            <ValidationMessage For="() => NewGame!.Name" />
+        </div>
+
+        <div class="form-field">
+            <label for="platform">Plataforma</label>
+            <InputText id="platform" @bind-Value="NewGame!.Platform" />
+            <ValidationMessage For="() => NewGame!.Platform" />
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="button">Guardar</button>
+            <a href="/">Cancelar</a>
+        </div>
+    </EditForm>
+</main>
+
+@code {
+    /// <summary>
+    /// Values typed in the form. Blazor fills them in when the form is submitted.
+    /// </summary>
+    [SupplyParameterFromForm]
+    private Game? NewGame { get; set; }
+
+    /// <summary>
+    /// Prepares an empty game the first time the page opens.
+    /// </summary>
+    protected override void OnInitialized() => NewGame ??= new Game();
+
+    /// <summary>
+    /// Saves the game and returns to the list. Runs only when the form is valid.
+    /// </summary>
+    private async Task SaveGameAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // Copy only the editable fields, so the database always generates the Id.
+        db.Games.Add(new Game
+        {
+            Name = NewGame!.Name.Trim(),
+            Platform = NewGame.Platform.Trim()
+        });
+
+        await db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/");
+    }
+}
