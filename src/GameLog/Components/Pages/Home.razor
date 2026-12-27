@@ -24,6 +24,7 @@
                 <tr>
                     <th>Nombre</th>
                     <th>Plataforma</th>
+                    <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -32,6 +33,7 @@
                     <tr>
                         <td>@game.Name</td>
                         <td>@game.Platform</td>
+                        <td><a href="/games/@game.Id/edit" aria-label="Editar @game.Name">Editar</a></td>
                     </tr>
                 }
             </tbody>
