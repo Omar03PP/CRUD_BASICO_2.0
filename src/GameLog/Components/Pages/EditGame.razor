@@ -1,0 +1,96 @@
+﻿@page "/games/{Id:int}/edit"
+@using GameLog.Data
+@using GameLog.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Navigation
+
+@* Form page: updates a game that is already registered. *@
+
+<PageTitle>Editar juego</PageTitle>
+
+@if (EditedGame is not null)
+{
+    <main class="container">
+        <h1>Editar juego</h1>
+
+        <EditForm Model="EditedGame" FormName="edit-game" OnValidSubmit="SaveChangesAsync" class="game-form">
+            <DataAnnotationsValidator />
+
+            <div class="form-field">
+                <label for="name">Nombre</label>
+                <InputText id="name" @bind-Value="EditedGame.Name" />
+                <ValidationMessage For="() => EditedGame.Name" />
+            </div>
+
+            <div class="form-field">
+                <label for="platform">Plataforma</label>
+                <InputText id="platform" @bind-Value="EditedGame.Platform" />
+                <ValidationMessage For="() => EditedGame.Platform" />
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="button">Guardar cambios</button>
+                <a href="/">Cancelar</a>
+            </div>
+        </EditForm>
+    </main>
+}
+
+@code {
+    /// <summary>
+    /// Identifier of the game to edit. It comes from the page address.
+    /// </summary>
+    [Parameter]
+    public int Id { get; set; }
+
+    /// <summary>
+    /// Values shown in the form. Blazor fills them in when the form is submitted.
+    /// </summary>
+    [SupplyParameterFromForm]
+    private Game? EditedGame { get; set; }
+
+    /// <summary>
+    /// Loads the current data of the game, or shows the "not found" page if it does not exist.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        // After a submit, the form already has the values typed by the user.
+        if (EditedGame is not null)
+        {
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        EditedGame = await db.Games.AsNoTracking().FirstOrDefaultAsync(game => game.Id == Id);
+
+        if (EditedGame is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    /// <summary>
+    /// Updates the game and returns to the list. Runs only when the form is valid.
+    /// </summary>
+    private async Task SaveChangesAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // Find the game by the Id in the address, never by a value sent in the form.
+        var game = await db.Games.FindAsync(Id);
+
+        if (game is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        game.Name = EditedGame!.Name.Trim();
+        game.Platform = EditedGame.Platform.Trim();
+
+        await db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/");
+    }
+}
