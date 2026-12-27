@@ -33,7 +33,10 @@
                     <tr>
                         <td>@game.Name</td>
                         <td>@game.Platform</td>
-                        <td><a href="/games/@game.Id/edit" aria-label="Editar @game.Name">Editar</a></td>
+                        <td class="row-actions">
+                            <a href="/games/@game.Id/edit" aria-label="Editar @game.Name">Editar</a>
+                            <a href="/games/@game.Id/delete" aria-label="Eliminar @game.Name">Eliminar</a>
+                        </td>
                     </tr>
                 }
             </tbody>

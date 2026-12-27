@@ -1,0 +1,77 @@
+﻿@page "/games/{Id:int}/delete"
+@using GameLog.Data
+@using GameLog.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Navigation
+
+@* Confirmation page: asks before deleting a game permanently. *@
+
+<PageTitle>Eliminar juego</PageTitle>
+
+@if (GameToDelete is not null)
+{
+    <main class="container">
+        <h1>Eliminar juego</h1>
+
+        <p>¿Seguro que quieres eliminar <strong>@GameToDelete.Name</strong> (@GameToDelete.Platform)?</p>
+        <p>Esta acción no se puede deshacer.</p>
+
+        <EditForm Model="GameToDelete" FormName="delete-game" OnSubmit="DeleteGameAsync">
+            @* Sent with the form so Blazor knows that the user confirmed. *@
+            <input type="hidden" name="GameToDelete.Id" value="@GameToDelete.Id" />
+
+            <div class="form-actions">
+                <button type="submit" class="button button-danger">Eliminar</button>
+                <a href="/">Cancelar</a>
+            </div>
+        </EditForm>
+    </main>
+}
+
+@code {
+    /// <summary>
+    /// Identifier of the game to delete. It comes from the page address.
+    /// </summary>
+    [Parameter]
+    public int Id { get; set; }
+
+    /// <summary>
+    /// Game shown in the confirmation message. Blazor fills it in when the form is submitted.
+    /// </summary>
+    [SupplyParameterFromForm]
+    private Game? GameToDelete { get; set; }
+
+    /// <summary>
+    /// Loads the game to confirm, or shows the "not found" page if it does not exist.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        // After a submit there is nothing to load. This also makes a double click safe.
+        if (GameToDelete is not null)
+        {
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        GameToDelete = await db.Games.AsNoTracking().FirstOrDefaultAsync(game => game.Id == Id);
+
+        if (GameToDelete is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    /// <summary>
+    /// Deletes the game and returns to the list. Runs only after the user confirms.
+    /// </summary>
+    private async Task DeleteGameAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // Delete only the row whose Id matches the one in the address.
+        await db.Games.Where(game => game.Id == Id).ExecuteDeleteAsync();
+
+        Navigation.NavigateTo("/");
+    }
+}
