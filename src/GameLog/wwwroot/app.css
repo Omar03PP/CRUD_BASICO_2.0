@@ -67,6 +67,11 @@ body {
     border-bottom: 1px solid #e5e7eb;
 }
 
+/* Space between the links of each row */
+.row-actions a {
+    margin-right: 1rem;
+}
+
 /* Buttons and links styled as buttons */
 .button {
     display: inline-block;
@@ -82,6 +87,15 @@ body {
 
 .button:hover {
     background: #1d4ed8;
+}
+
+/* Button for actions that cannot be undone */
+.button-danger {
+    background: #dc2626;
+}
+
+.button-danger:hover {
+    background: #b91c1c;
 }
 
 /* Game form */
