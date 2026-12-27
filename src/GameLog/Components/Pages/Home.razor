@@ -1,7 +1,59 @@
 ﻿@page "/"
+@using GameLog.Data
+@using GameLog.Models
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
 
-<PageTitle>Home</PageTitle>
+@* Home page: lists the games that the user has finished. *@
 
-<h1>Hello, world!</h1>
+<PageTitle>Mis juegos terminados</PageTitle>
 
-Welcome to your new app.
+<main class="container">
+    <h1>Mis juegos terminados</h1>
+
+    @if (games.Count == 0)
+    {
+        <p>Todavía no has registrado ningún juego.</p>
+    }
+    else
+    {
+        <table class="games-table">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Plataforma</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var game in games)
+                {
+                    <tr>
+                        <td>@game.Name</td>
+                        <td>@game.Platform</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</main>
+
+@code {
+    /// <summary>
+    /// Finished games shown in the table.
+    /// </summary>
+    private List<Game> games = [];
+
+    /// <summary>
+    /// Loads the finished games, sorted by name, when the page opens.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // The page only reads the games, so change tracking is not needed.
+        games = await db.Games
+            .AsNoTracking()
+            .OrderBy(game => game.Name)
+            .ToListAsync();
+    }
+}
